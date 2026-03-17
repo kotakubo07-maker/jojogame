@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>JOJO格闘</title>
+
+<style>
+body {
+  margin:0;
+  overflow:hidden;
+  background:#fff8cc;
+}
+
+#select {
+  text-align:center;
+  padding-top:100px;
+}
+
+button {
+  padding:10px;
+  margin:5px;
+  font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="select">
+<h1>JOJO格闘</h1>
+<button onclick="sel('star')">スタープラチナ</button>
+<button onclick="sel('gold')">ゴールドエクスペリエンス</button>
+<button onclick="sel('killer')">キラークイーン</button>
+<button onclick="sel('world')">ザ・ワールド</button>
+<br>
+<button onclick="start()">スタート</button>
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+let char=null;
+function sel(c){ char=c; alert("選択:"+c); }
+
+function start(){
+ if(!char){alert("選べ");return;}
+ document.getElementById("select").style.display="none";
+ init();
+}
+
+// フルスクリーン
+const canvas=document.getElementById("c");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+ canvas.width=window.innerWidth;
+ canvas.height=window.innerHeight;
+}
+window.addEventListener("resize",resize);
+resize();
+
+let p,e,bullets=[],freeze=0,attacking=false;
+
+function init(){
+ p={x:200,hp:100};
+ e={x:800,hp:100};
+ bullets=[];
+ loop();
+}
+
+// 操作
+document.addEventListener("keydown",e2=>{
+ if(e2.key==="ArrowRight") p.x+=10;
+ if(e2.key==="ArrowLeft") p.x-=10;
+
+ if(e2.key==="z") attacking=true;
+
+ if(e2.key==="s"){
+   if(char==="killer"||char==="heart"){
+     bullets.push({x:p.x});
+   }
+ }
+
+ if(e2.key===" "){
+   if(char==="world") freeze=120;
+   if(char==="gold") p.hp+=5;
+ }
+});
+
+document.addEventListener("keyup",e2=>{
+ if(e2.key==="z") attacking=false;
+});
+
+// 敵AI
+function enemyAI(){
+ if(freeze>0) return;
+
+ if(e.x>p.x) e.x-=2;
+ else e.x+=2;
+
+ if(Math.abs(p.x-e.x)<50){
+   p.hp-=0.3;
+ }
+}
+
+// 更新
+function update(){
+ if(freeze>0) freeze--;
+
+ if(attacking && Math.abs(p.x-e.x)<60){
+   let dmg=2;
+   if(char==="star") dmg=5;
+   if(char==="killer") dmg=3;
+   e.hp-=dmg;
+ }
+
+ bullets.forEach(b=>{
+   if(b.x<e.x) b.x+=6;
+   else b.x-=6;
+
+   if(Math.abs(b.x-e.x)<20){
+     e.hp-=20;
+     b.hit=true;
+   }
+ });
+
+ bullets=bullets.filter(b=>!b.hit);
+}
+
+// 人っぽい描画
+function drawCharacter(x,y,color){
+ ctx.fillStyle=color;
+
+ // 頭
+ ctx.beginPath();
+ ctx.arc(x, y-30, 10, 0, Math.PI*2);
+ ctx.fill();
+
+ // 体
+ ctx.fillRect(x-5,y-30,10,30);
+
+ // 腕
+ ctx.fillRect(x-15,y-25,10,5);
+ ctx.fillRect(x+5,y-25,10,5);
+
+ // 足
+ ctx.fillRect(x-5,y,5,15);
+ ctx.fillRect(x,y,5,15);
+}
+
+// 描画
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ // プレイヤー
+ drawCharacter(p.x,canvas.height-100,"blue");
+
+ // 敵
+ drawCharacter(e.x,canvas.height-100,"red");
+
+ // 弾
+ ctx.fillStyle="orange";
+ bullets.forEach(b=>{
+   ctx.fillRect(b.x,canvas.height-120,10,10);
+ });
+
+ // HP
+ ctx.fillStyle="black";
+ ctx.fillText("HP:"+Math.floor(p.hp),50,50);
+ ctx.fillText("敵:"+Math.floor(e.hp),canvas.width-150,50);
+
+ // 掛け声
+ if(attacking){
+   let v="オラオラ！";
+   if(char==="world") v="無駄無駄！";
+   if(char==="killer") v="シババババ";
+   if(char==="gold") v="無駄無駄無駄無駄";
+   ctx.fillText(v,canvas.width/2,100);
+ }
+
+ if(freeze>0){
+   ctx.fillText("ザ・ワールド！！",canvas.width/2,150);
+ }
+}
+
+// ループ
+function loop(){
+ enemyAI();
+ update();
+ draw();
+
+ if(p.hp<=0){alert("お前の負けやで草草の草ぁ！");location.reload();}
+ if(e.hp<=0){alert("you win");location.reload();}
+
+ requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
